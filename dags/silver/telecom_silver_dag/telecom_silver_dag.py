@@ -3,6 +3,8 @@ from pathlib import Path
 
 import pendulum
 from airflow.decorators import dag, task
+from airflow.exceptions import DagRunAlreadyExists
+from airflow.operators.trigger_dagrun import TriggerDagRunOperator
 from sqlalchemy import text
 
 from raw.raw_settings_repository import get_pg_engine
@@ -12,6 +14,18 @@ from silver.telecom_silver_dag.infra_silver_loader import InfraSilverLoader
 from silver.telecom_silver_dag.kpi_silver_loader import KpiSilverLoader
 
 log = logging.getLogger(__name__)
+
+
+class TriggerGoldOnce(TriggerDagRunOperator):
+    """Повтор задачи не создаёт второй запуск для того же запуска Silver."""
+
+    def execute(self, context):
+        try:
+            return super().execute(context)
+        except DagRunAlreadyExists as exc:
+            if exc.dag_run.run_id != self.trigger_run_id:
+                raise
+            self.log.info("Gold run %s already exists", self.trigger_run_id)
 
 
 @dag(
@@ -51,8 +65,14 @@ def telecom_silver_dq_dag():
     kpi_task = load_kpi()
     events_task = load_events()
     dq_task = run_dq()
+    trigger_gold = TriggerGoldOnce(
+        task_id="trigger_gold",
+        trigger_dag_id="telecom_gold_marts_dag",
+        trigger_run_id="silver__{{ run_id }}",
+        logical_date="{{ ts }}",
+    )
 
-    ddl_task >> infra_task >> kpi_task >> events_task >> dq_task
+    ddl_task >> infra_task >> kpi_task >> events_task >> dq_task >> trigger_gold
 
 
 telecom_silver_dag = telecom_silver_dq_dag()
