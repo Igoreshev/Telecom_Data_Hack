@@ -52,6 +52,19 @@ class DqChecksLoader:
             "SELECT COUNT(*) FROM quarantine.network_events WHERE quarantine_reason LIKE '%DUPLICATE_KEY%'",
             "Уникальность event_id",
         ),
+        (
+            "silver.network_kpi",
+            "dq_kpi_freshness",
+            """
+            SELECT COUNT(*) FROM (
+                SELECT tower_id
+                FROM silver.network_kpi
+                GROUP BY tower_id
+                HAVING MAX(timestamp) < (SELECT MAX(timestamp) FROM silver.network_kpi) - INTERVAL '24 hours'
+            ) t
+            """,
+            "Свежесть KPI: отсутствие станций с отставанием данных более 24 часов",
+        )
     ]
 
     def __init__(self, engine, log: Logger) -> None:
