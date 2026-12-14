@@ -21,8 +21,6 @@ telecom_raw_load_dag - инициализация raw и загрузка 4 фа
 
 telecom_silver_dq_dag - чистит данные в silver и отправляет плохое в quarantine (у нас 8 проверок которые записываются в quarantine.dq_checks_results)
 
-Осталось создать 
-
-telecom_gold_marts_dag - для сбора аналитических данных в gold (на подобии, как и уже созданные выше)
+telecom_gold_marts_dag - сбор двух аналитических витрин в gold. Запускается после успешных этапов Silver; его результат проверяется отдельно в Airflow. Подробности и порядок запуска: [docs/gold.md](docs/gold.md).
 
 Прошу делать через отдельные ветки, main не трогаем
