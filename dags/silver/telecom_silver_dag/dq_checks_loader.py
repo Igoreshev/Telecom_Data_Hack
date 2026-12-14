@@ -64,6 +64,27 @@ class DqChecksLoader:
             ) t
             """,
             "Свежесть KPI: отсутствие станций с отставанием данных более 24 часов",
+        ),
+        (
+            "silver.network_kpi",
+            "dq_kpi_freshness",
+            """
+            WITH expected AS (
+                SELECT generate_series(1, 5) AS tower_id
+                UNION
+                SELECT tower_id FROM silver.network_kpi
+            ), latest AS (
+                SELECT tower_id, MAX(timestamp) AS last_measurement
+                FROM silver.network_kpi
+                GROUP BY tower_id
+            )
+            SELECT COUNT(*)
+            FROM expected
+            LEFT JOIN latest USING (tower_id)
+            WHERE last_measurement IS NULL
+               OR last_measurement < TIMESTAMP '2025-01-31 00:00:00'
+            """,
+            "Число вышек без KPI с 31.01.2025 00:00",
         )
     ]
 
