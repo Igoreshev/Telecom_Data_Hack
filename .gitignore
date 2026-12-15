@@ -224,3 +224,10 @@ __marimo__/
 
 
 logs/
+
+# Docker / Airflow mount point
+dags/sql/
+
+# OS files
+.DS_Store
+Thumbs.db
